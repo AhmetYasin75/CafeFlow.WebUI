@@ -28,7 +28,7 @@ Müşteri menüyü inceler, ürünü kişiselleştirir (boyut, süt, ekstra shot
 ### Gereksinimler
 
 * Visual Studio 2022 (ASP.NET workload) ve .NET 8 SDK
-* SQL Server Express (`.\\SQLEXPRESS` örneği)
+* SQL Server Express (`.\\\\SQLEXPRESS` örneği)
 
 ### Adımlar
 
@@ -37,11 +37,11 @@ Müşteri menüyü inceler, ürünü kişiselleştirir (boyut, süt, ekstra shot
 
 ```json
    "ConnectionStrings": {
-     "DefaultConnection": "Server=.\\\\SQLEXPRESS;Database=CafeFlowDb;Trusted\_Connection=True;TrustServerCertificate=True"
+     "DefaultConnection": "Server=.\\\\\\\\SQLEXPRESS;Database=CafeFlowDb;Trusted\\\_Connection=True;TrustServerCertificate=True"
    }
    ```
 
-   Farklı bir SQL Server kullanıyorsanız `Server=` kısmını değiştirin.
+Farklı bir SQL Server kullanıyorsanız `Server=` kısmını değiştirin.
 
 3. Veritabanını oluşturun. **Tools → NuGet Package Manager → Package Manager Console** açın:
 
@@ -52,7 +52,7 @@ Müşteri menüyü inceler, ürünü kişiselleştirir (boyut, süt, ekstra shot
    Update-Database
    ```
 
-   Bu komut `Migrations/` klasöründeki migration'ı uygulayıp `CafeFlowDb` veritabanını ve tabloları oluşturur.
+Bu komut `Migrations/` klasöründeki migration'ı uygulayıp `CafeFlowDb` veritabanını ve tabloları oluşturur.
 
 4. `CafeFlow.WebUI` projesini başlangıç projesi yapıp çalıştırın (F5).
 Uygulama `https://localhost:7281` adresinde açılır.
