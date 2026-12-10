@@ -1,0 +1,122 @@
+﻿@model CafeFlow.WebUI.Models.CheckoutViewModel
+@using CafeFlow.Entity.Enums
+@{
+    ViewData["Title"] = "Siparişi Tamamla";
+    ViewData["NavSolid"] = true;
+
+    // Controller'dan gelen sipariş türü
+    var orderType = (OrderType)ViewData["OrderType"]!;
+
+    var orderTypeText = orderType switch
+    {
+        OrderType.Delivery => "Teslimat",
+        OrderType.Pickup => "Gel-Al",
+        _ => "Masada"
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true" />
+}
+
+<!-- Sayfa başlığı -->
+<header class="cf-page-header cf-compact">
+    <div class="cf-blob cf-blob-1"></div>
+    <div class="cf-blob cf-blob-2"></div>
+
+    <div class="container position-relative">
+        <nav aria-label="Gezinti yolu">
+            <div class="cf-breadcrumb">
+                <a asp-controller="Home" asp-action="Index"><i class="bi bi-house-heart"></i> Ana Sayfa</a>
+                <i class="bi bi-chevron-right"></i>
+                <a asp-controller="Cart" asp-action="Index">Sepetim</a>
+                <i class="bi bi-chevron-right"></i>
+                <span aria-current="page">Siparişi Tamamla</span>
+            </div>
+        </nav>
+        <h1 class="cf-page-title">Son <em>Adım</em></h1>
+        <p class="cf-page-sub">Bilgilerini yaz, siparişin hemen hazırlansın.</p>
+    </div>
+</header>
+
+<main class="cf-cart-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+
+                <section class="cf-panel" aria-labelledby="infoTitle">
+                    <div class="cf-panel-head">
+                        <h2 class="cf-panel-title" id="infoTitle">
+                            <span class="cf-step"><i class="bi bi-person"></i></span> Bilgilerin
+                            <small class="text-muted fs-6 fw-normal">(@orderTypeText siparişi)</small>
+                        </h2>
+                    </div>
+
+                    <!-- Zincirin döndürdüğü genel hatalar (örn. "Ürün artık satışta değil") burada görünür -->
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <form asp-action="Index" method="post" novalidate>
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label class="cf-label" asp-for="FullName">Ad Soyad</label>
+                                <input class="cf-input" asp-for="FullName" autocomplete="name" placeholder="Örn. Elif Yılmaz" />
+                                <span asp-validation-for="FullName" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="cf-label" asp-for="Phone">Telefon</label>
+                                <input class="cf-input" asp-for="Phone" type="tel" autocomplete="tel" placeholder="05xx xxx xx xx" />
+                                <span asp-validation-for="Phone" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="cf-label" asp-for="Email">E-posta <span class="opt">(isteğe bağlı)</span></label>
+                                <input class="cf-input" asp-for="Email" type="email" autocomplete="email" placeholder="ornek@mail.com" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+
+                            @if (orderType == OrderType.Delivery)
+                            {
+                                <!-- Adres sadece teslimat siparişinde istenir -->
+                                <div class="col-12">
+                                    <label class="cf-label" asp-for="Address">Teslimat Adresi</label>
+                                    <textarea class="cf-textarea" asp-for="Address" rows="2" autocomplete="street-address"
+                                              placeholder="Mahalle, sokak, bina, daire"></textarea>
+                                    <span asp-validation-for="Address" class="text-danger small"></span>
+                                </div>
+                            }
+                            else if (orderType == OrderType.DineIn)
+                            {
+                                <div class="col-12">
+                                    <p class="text-muted small mb-0">
+                                        <i class="bi bi-qr-code"></i>
+                                        Masadan sipariş için masandaki QR kodu okutmuş olman gerekir.
+                                    </p>
+                                </div>
+                            }
+
+                            <div class="col-12">
+                                <label class="cf-label" asp-for="Note">Sipariş Notu <span class="opt">(isteğe bağlı)</span></label>
+                                <textarea class="cf-textarea" asp-for="Note" rows="3" maxlength="500"
+                                          placeholder="Az şekerli, ekstra peçete..."></textarea>
+                                <span asp-validation-for="Note" class="text-danger small"></span>
+                            </div>
+
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-3 align-items-center mt-4">
+                            <button type="submit" class="btn cf-btn-primary cf-btn-lg">
+                                <i class="bi bi-bag-check"></i> Siparişi Onayla
+                            </button>
+                            <a asp-controller="Cart" asp-action="Index" class="cf-continue m-0">
+                                <span><i class="bi bi-arrow-left"></i></span> Sepete Dön
+                            </a>
+                        </div>
+                    </form>
+                </section>
+
+            </div>
+        </div>
+    </div>
+</main>

@@ -1,0 +1,258 @@
+﻿@model CafeFlow.WebUI.Models.CartViewModel
+@using System.Globalization
+@using CafeFlow.Entity.Enums
+@using CafeFlow.Business.Patterns.Strategy
+@{
+    ViewData["Title"] = "Sepetim";
+    // Navbar bu sayfada dolu renkli olsun
+    ViewData["NavSolid"] = true;
+
+    // Para birimini ₺ biçiminde yazmak için
+    var tr = new CultureInfo("tr-TR");
+
+    // Teslimat seçiliyken "şu kadar daha ekle, ücretsiz olsun" ipucu için
+    var freeFrom = HomeDeliveryFeeStrategy.FreeDeliveryFrom;
+    var remaining = freeFrom - Model.Subtotal;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true" />
+}
+
+<!-- Sayfa başlığı -->
+<header class="cf-page-header cf-compact">
+    <div class="cf-blob cf-blob-1"></div>
+    <div class="cf-blob cf-blob-2"></div>
+
+    <div class="container position-relative">
+        <nav aria-label="Gezinti yolu">
+            <div class="cf-breadcrumb">
+                <a asp-controller="Home" asp-action="Index"><i class="bi bi-house-heart"></i> Ana Sayfa</a>
+                <i class="bi bi-chevron-right"></i>
+                <a asp-controller="Product" asp-action="Index">Menü</a>
+                <i class="bi bi-chevron-right"></i>
+                <span aria-current="page">Sepetim</span>
+            </div>
+        </nav>
+        <h1 class="cf-page-title">Tatlı <em>Sepetin</em></h1>
+        <p class="cf-page-sub">Seçtiklerin neredeyse hazır!</p>
+    </div>
+</header>
+
+<main class="cf-cart-section">
+    <div class="container">
+
+        @if (Model.IsEmpty)
+        {
+            <!-- Boş sepet -->
+            <section class="cf-panel">
+                <div class="cf-empty-cart">
+                    <div class="cf-empty-art" aria-hidden="true">
+                        <span class="cf-empty-circle"></span>
+                        <span class="cf-empty-main"><i class="bi bi-bag-heart"></i></span>
+                    </div>
+                    <h2>Sepetin biraz yalnız görünüyor...</h2>
+                    <p>Hadi içini lezzetli şeylerle dolduralım!</p>
+                    <a asp-controller="Product" asp-action="Index" class="btn cf-btn-primary cf-btn-lg">
+                        Menüye Göz At <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </section>
+        }
+        else
+        {
+            <div class="row g-4">
+
+                <!-- Sol: sepet satırları + sipariş türü -->
+                <div class="col-lg-8">
+                    <section class="cf-panel" aria-labelledby="itemsTitle">
+                        <div class="cf-panel-head">
+                            <h2 class="cf-panel-title" id="itemsTitle">
+                                <span class="cf-step">1</span> Seçtiklerin
+                                <small class="text-muted fs-6 fw-normal">(@Model.Lines.Sum(l => l.Quantity) ürün)</small>
+                            </h2>
+                        </div>
+
+                        @foreach (var line in Model.Lines)
+                        {
+                            <article class="cf-item">
+                                <a asp-controller="Product" asp-action="Detail" asp-route-id="@line.ProductId" class="cf-item-thumb">
+                                    @if (!string.IsNullOrEmpty(line.ImageUrl))
+                                    {
+                                        <img src="@line.ImageUrl" alt="@line.ProductName" loading="lazy" />
+                                    }
+                                </a>
+
+                                <div class="cf-item-info">
+                                    <h3 class="cf-item-name">
+                                        <a asp-controller="Product" asp-action="Detail" asp-route-id="@line.ProductId">@line.ProductName</a>
+                                    </h3>
+                                    <!-- Decorator zincirinden gelen özet: "Latte, Büyük Boy, Yulaf Sütü" -->
+                                    <p class="cf-item-desc">@line.Description</p>
+
+                                    <div class="cf-item-actions">
+                                        <form asp-action="Remove" method="post" style="display:inline">
+                                            <input type="hidden" name="lineId" value="@line.LineId" />
+                                            <button type="submit" class="cf-link-btn muted"><i class="bi bi-trash3"></i> Sil</button>
+                                        </form>
+                                    </div>
+                                </div>
+
+                                <div class="cf-item-side">
+                                    <span class="cf-unit">@line.UnitPrice.ToString("C2", tr) / adet</span>
+
+                                    <!-- Her düğme küçük bir form: hangi satır ve yeni adet sunucuya gider -->
+                                    <div class="cf-stepper" role="group" aria-label="@line.ProductName adedi">
+                                        <form asp-action="UpdateQuantity" method="post" style="display:contents">
+                                            <input type="hidden" name="lineId" value="@line.LineId" />
+                                            <input type="hidden" name="quantity" value="@(line.Quantity - 1)" />
+                                            <button type="submit" aria-label="Adedi azalt"><i class="bi bi-dash"></i></button>
+                                        </form>
+
+                                        <span aria-live="polite">@line.Quantity</span>
+
+                                        <form asp-action="UpdateQuantity" method="post" style="display:contents">
+                                            <input type="hidden" name="lineId" value="@line.LineId" />
+                                            <input type="hidden" name="quantity" value="@(line.Quantity + 1)" />
+                                            <button type="submit" aria-label="Adedi arttır" @(line.Quantity >= 20 ? "disabled" : "")><i class="bi bi-plus"></i></button>
+                                        </form>
+                                    </div>
+
+                                    <span class="cf-line-total">@line.LineTotal.ToString("C2", tr)</span>
+                                </div>
+                            </article>
+                        }
+
+                    <a asp-controller="Product" asp-action="Index" class="cf-continue">
+                        <span><i class="bi bi-arrow-left"></i></span> Alışverişe Devam Et
+                    </a>
+                </section>
+
+                <!-- Sipariş türü: seçim değişince form otomatik gönderilir, sunucu oturuma yazar -->
+                <section class="cf-panel" aria-labelledby="typeTitle">
+                    <div class="cf-panel-head">
+                        <h2 class="cf-panel-title" id="typeTitle"><span class="cf-step">2</span> Siparişini nasıl almak istersin?</h2>
+                    </div>
+
+                    <form asp-action="SetOrderType" method="post">
+                        <div class="cf-type-grid" role="radiogroup" aria-labelledby="typeTitle">
+
+                            <label class="cf-type">
+                                <input type="radio" name="orderType" value="Delivery"
+                                       @(Model.SelectedOrderType == OrderType.Delivery ? "checked" : "")
+                                       onchange="this.form.submit()" />
+                                <span class="cf-type-card">
+                                    <span class="cf-type-check"><i class="bi bi-check-lg"></i></span>
+                                    <span class="cf-type-icon"><i class="bi bi-scooter"></i></span>
+                                    <span class="cf-type-text">
+                                        <span class="cf-type-name">Teslimat</span>
+                                        <span class="cf-type-desc">Sevdiklerin kapına gelsin.</span>
+                                    </span>
+                                </span>
+                            </label>
+
+                            <label class="cf-type">
+                                <input type="radio" name="orderType" value="Pickup"
+                                       @(Model.SelectedOrderType == OrderType.Pickup ? "checked" : "")
+                                       onchange="this.form.submit()" />
+                                <span class="cf-type-card">
+                                    <span class="cf-type-check"><i class="bi bi-check-lg"></i></span>
+                                    <span class="cf-type-icon"><i class="bi bi-bag"></i></span>
+                                    <span class="cf-type-text">
+                                        <span class="cf-type-name">Gel-Al</span>
+                                        <span class="cf-type-desc">Önceden sipariş ver, hazır olunca gel al.</span>
+                                    </span>
+                                </span>
+                            </label>
+
+                            <label class="cf-type">
+                                <input type="radio" name="orderType" value="DineIn"
+                                       @(Model.SelectedOrderType == OrderType.DineIn ? "checked" : "")
+                                       onchange="this.form.submit()" />
+                                <span class="cf-type-card">
+                                    <span class="cf-type-check"><i class="bi bi-check-lg"></i></span>
+                                    <span class="cf-type-icon"><i class="bi bi-cup-hot"></i></span>
+                                    <span class="cf-type-text">
+                                        <span class="cf-type-name">Masada</span>
+                                        <span class="cf-type-desc">Kafedeki masandan sipariş ver.</span>
+                                    </span>
+                                </span>
+                            </label>
+
+                        </div>
+                    </form>
+                </section>
+            </div>
+
+            <!-- Sağ: sipariş özeti -->
+            <div class="col-lg-4">
+                <div class="cf-summary-wrap">
+                    <aside class="cf-summary" aria-labelledby="summaryTitle">
+                        <div class="cf-summary-head">
+                            <h2 id="summaryTitle">Sipariş Özeti</h2>
+                            <p>
+                                @(Model.SelectedOrderType switch
+                                {
+                                    OrderType.Delivery => "Teslimat",
+                                    OrderType.Pickup => "Gel-Al",
+                                    OrderType.DineIn => "Masada",
+                                    _ => "Siparişini nasıl almak istediğini seç"
+                                })
+                            </p>
+                        </div>
+                        <div class="cf-summary-body">
+                            <ul class="cf-sum-rows">
+                                <li><span>Ara Toplam</span><span>@Model.Subtotal.ToString("C2", tr)</span></li>
+                                <li>
+                                    <span>Teslimat Ücreti</span>
+                                    @if (Model.SelectedOrderType == null)
+                                        {
+                                            <span>—</span>
+                                        }
+                                        else if (Model.DeliveryFee == 0)
+                                        {
+                                            <span class="cf-free">Ücretsiz</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@Model.DeliveryFee.ToString("C2", tr)</span>
+                                        }
+                                    </li>
+                                </ul>
+
+                                @if (Model.SelectedOrderType == OrderType.Delivery && remaining > 0)
+                                {
+                                    <p class="text-muted small mb-3">
+                                        @remaining.ToString("C2", tr) daha eklersen teslimat ücretsiz olur.
+                                    </p>
+                                }
+
+                                <div class="cf-grand">
+                                    <span>Toplam</span>
+                                    <strong>@Model.Total.ToString("C2", tr)</strong>
+                                </div>
+
+                                @if (Model.SelectedOrderType == null)
+                                {
+                                    <!-- Sipariş türü seçilmeden devam edilemez -->
+                                    <button type="button" class="btn cf-btn-primary cf-btn-lg w-100 mt-3" disabled>
+                                        Önce sipariş türünü seç
+                                    </button>
+                                }
+                                else
+                                {
+                                    <a asp-controller="Checkout" asp-action="Index"
+                                       class="btn cf-btn-primary cf-btn-lg w-100 mt-3">
+                                        Siparişi Tamamla <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                }
+                            </div>
+                        </aside>
+                    </div>
+                </div>
+
+            </div>
+        }
+
+    </div>
+</main>

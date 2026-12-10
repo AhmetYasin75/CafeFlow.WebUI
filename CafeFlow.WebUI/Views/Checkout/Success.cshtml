@@ -1,0 +1,40 @@
+﻿@{
+    ViewData["Title"] = "Siparişin Alındı";
+    ViewData["NavSolid"] = true;
+
+    // Controller'dan gelen sipariş numarası (örn. CF-3F9A1C)
+    var orderNumber = ViewData["OrderNumber"] as string;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true" />
+}
+
+<!-- Navbar sabit olduğu için üstte boşluk bırakıyoruz -->
+<main class="cf-cart-section" style="padding-top: 140px;">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+
+                <section class="cf-panel">
+                    <div class="cf-empty-cart">
+                        <div class="cf-empty-art" aria-hidden="true">
+                            <span class="cf-empty-circle"></span>
+                            <span class="cf-empty-main"><i class="bi bi-bag-check"></i></span>
+                        </div>
+
+                        <h2>Siparişin alındı!</h2>
+                        <p>Hazırlamaya başlıyoruz. Sipariş numaran:</p>
+
+                        <p class="fs-2 fw-bold mb-4">@orderNumber</p>
+
+                        <a asp-controller="Product" asp-action="Index" class="btn cf-btn-primary cf-btn-lg">
+                            Menüye Dön <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </div>
+</main>

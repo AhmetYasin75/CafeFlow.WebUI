@@ -1,0 +1,204 @@
+﻿@* Bu sayfanın alacağı veri: tek siparişin tüm detayı *@
+@model Order
+@using System.Globalization
+@using CafeFlow.Entity.Enums
+@using CafeFlow.Business.Patterns.State
+
+@{
+    ViewData["Title"] = "Sipariş " + Model.OrderNumber;
+
+    var tr = new CultureInfo("tr-TR");
+
+    // STATE: şu anki durumun sınıfı. Hangi duruma geçilebileceğini o söyler.
+    var state = OrderStateResolver.Resolve(Model.Status);
+
+    string BadgeClass(OrderStatus s) => s switch
+    {
+        OrderStatus.Received => "adm-badge-info",
+        OrderStatus.Preparing => "adm-badge-warning",
+        OrderStatus.Ready => "adm-badge-success",
+        OrderStatus.Delivered => "adm-badge-neutral",
+        _ => "adm-badge-inactive"
+    };
+
+    // Geçiş düğmesinin yazısı (hedef duruma göre)
+    string ActionText(OrderStatus target) => target switch
+    {
+        OrderStatus.Preparing => "Hazırlamaya Başla",
+        OrderStatus.Ready => "Hazır Olarak İşaretle",
+        OrderStatus.Delivered => "Teslim Edildi",
+        _ => "Siparişi İptal Et"
+    };
+
+    string ChannelText = Model.OrderType switch
+    {
+        OrderType.Delivery => "Teslimat",
+        OrderType.Pickup => "Gel-Al",
+        _ => $"Masada (Masa {Model.CafeTable?.TableNumber})"
+    };
+}
+
+<div class="adm-page-head">
+    <div>
+        <h1 class="adm-page-title">
+            @Model.OrderNumber
+            <span class="adm-badge @BadgeClass(Model.Status) ms-2 align-middle">@state.DisplayName</span>
+        </h1>
+        <p class="adm-page-sub">@Model.CreatedDate.ToString("dd MMMM yyyy HH:mm", tr) tarihinde verildi</p>
+    </div>
+    <a asp-action="Index" class="adm-btn adm-btn-ghost">
+        <i class="bi bi-arrow-left"></i> Siparişlere Dön
+    </a>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-check-circle-fill"></i>
+        <span>@successMessage</span>
+    </div>
+}
+
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>@errorMessage</span>
+    </div>
+}
+
+<!-- Durum düğmeleri: sadece State'in izin verdiği geçişler çıkar -->
+<section class="adm-card p-4 mb-4">
+    <h2 class="h6 mb-3">Sipariş Durumu</h2>
+
+    @if (state.IsFinal)
+    {
+        <p class="mb-0 text-muted">
+            Bu sipariş <strong>@state.DisplayName</strong> durumunda, artık değiştirilemez.
+        </p>
+    }
+    else
+    {
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var next in state.AllowedNext)
+            {
+                // İptal düğmesi onay ister; diğerleri doğrudan çalışır
+                var isCancel = next == OrderStatus.Cancelled;
+
+                <form asp-action="ChangeStatus" method="post"
+                      onsubmit="@(isCancel ? "return confirm('Bu siparişi iptal etmek istediğinize emin misiniz?');" : "return true;")">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="newStatus" value="@next" />
+                    <button type="submit"
+                            class="adm-btn @(isCancel ? "adm-btn-ghost text-danger" : "adm-btn-primary")">
+                        @ActionText(next)
+                    </button>
+                </form>
+            }
+        </div>
+    }
+</section>
+
+<div class="row g-4">
+
+    <!-- Sol: ürün satırları -->
+    <div class="col-lg-8">
+        <section class="adm-card">
+            <div class="adm-table-wrap">
+                <table class="adm-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Ürün</th>
+                            <th scope="col" class="num">Birim</th>
+                            <th scope="col" class="num">Adet</th>
+                            <th scope="col" class="num">Tutar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model.OrderDetails)
+                        {
+                            <tr>
+                                <td class="cell-main" data-label="Ürün">
+                                    <strong>@d.ProductName</strong>
+                                    @if (!string.IsNullOrEmpty(d.SelectedOptions))
+                                    {
+                                        <br />
+                                
+                                        <small class="text-muted">@d.SelectedOptions</small>
+                                    }
+                                </td>
+                                <td class="num" data-label="Birim">@d.UnitPrice.ToString("C2", tr)</td>
+                                <td class="num" data-label="Adet">@d.Quantity</td>
+                                <td class="num" data-label="Tutar">@d.LineTotal.ToString("C2", tr)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="p-4 border-top">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Ara Toplam</span>
+                    <span>@Model.Subtotal.ToString("C2", tr)</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Teslimat Ücreti</span>
+                    <span>@(Model.DeliveryFee == 0 ? "Ücretsiz" : Model.DeliveryFee.ToString("C2", tr))</span>
+                </div>
+                <div class="d-flex justify-content-between fs-5 fw-bold">
+                    <span>Toplam</span>
+                    <span>@Model.TotalAmount.ToString("C2", tr)</span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Sağ: müşteri bilgisi ve durum geçmişi -->
+    <div class="col-lg-4">
+
+        <section class="adm-card p-4 mb-4">
+            <h2 class="h6 mb-3">Müşteri</h2>
+            <p class="mb-1"><strong>@Model.Customer.FullName</strong></p>
+            <p class="mb-1"><i class="bi bi-telephone"></i> @Model.Customer.Phone</p>
+            @if (!string.IsNullOrEmpty(Model.Customer.Email))
+            {
+                <p class="mb-1"><i class="bi bi-envelope"></i> @Model.Customer.Email</p>
+            }
+
+            <hr />
+
+            <p class="mb-1"><i class="bi bi-bag"></i> @ChannelText</p>
+            @if (!string.IsNullOrEmpty(Model.Customer.Address))
+            {
+                <p class="mb-1"><i class="bi bi-geo-alt"></i> @Model.Customer.Address</p>
+            }
+            @if (!string.IsNullOrEmpty(Model.Note))
+            {
+                <p class="mb-0 mt-2"><i class="bi bi-chat-left-text"></i> @Model.Note</p>
+            }
+        </section>
+
+        <section class="adm-card p-4">
+            <h2 class="h6 mb-3">Durum Geçmişi</h2>
+            <ul class="list-unstyled mb-0">
+                @foreach (var h in Model.StatusHistories.OrderBy(h => h.ChangedDate))
+                {
+                    <li class="mb-3">
+                        <strong>
+                            @if (h.FromStatus == null)
+                            {
+                                <text>Sipariş alındı</text>
+                            }
+                            else
+                            {
+                                <text>@OrderStateResolver.Resolve(h.FromStatus.Value).DisplayName → @OrderStateResolver.Resolve(h.ToStatus).DisplayName</text>
+                            }
+                        </strong>
+                        <br /><small class="text-muted">@h.ChangedDate.ToString("dd MMM yyyy HH:mm", tr)</small>
+                    </li>
+                }
+            </ul>
+        </section>
+
+    </div>
+</div>

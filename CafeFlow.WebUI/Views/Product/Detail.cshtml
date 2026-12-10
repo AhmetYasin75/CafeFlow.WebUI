@@ -1,0 +1,275 @@
+﻿@model CafeFlow.Entity.Entities.Product
+@using CafeFlow.Entity.Enums
+@using System.Globalization
+@{
+    ViewData["Title"] = Model.Name;
+    // Navbar bu sayfada dolu renkli olsun (üstte hero görseli yok)
+    ViewData["NavSolid"] = true;
+
+    // Seçenekleri gruplara ayırıyoruz: yalnızca aktif olanlar, ek ücrete göre sıralı
+    var sizes = Model.Options
+        .Where(o => o.IsActive && o.OptionType == OptionType.Size)
+        .OrderBy(o => o.ExtraPrice).ToList();
+
+    var milks = Model.Options
+        .Where(o => o.IsActive && o.OptionType == OptionType.Milk)
+        .OrderBy(o => o.ExtraPrice).ToList();
+
+    var shots = Model.Options
+.Where(o => o.IsActive && o.OptionType == OptionType.Shot)
+.OrderBy(o => o.ExtraPrice).ToList();
+
+    var syrups = Model.Options
+        .Where(o => o.IsActive && o.OptionType == OptionType.Syrup)
+        .OrderBy(o => o.ExtraPrice).ToList();
+
+    // Ek ücretleri ₺ biçiminde yazmak için
+    var tr = new CultureInfo("tr-TR");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/product-detail.css" asp-append-version="true" />
+}
+
+<!-- Üst başlık: navbar'ın altında boşluk bırakır + gezinti yolu -->
+<div class="cf-detail-head">
+    <div class="container">
+        <nav aria-label="Gezinti yolu">
+            <div class="cf-breadcrumb">
+                <a asp-controller="Home" asp-action="Index"><i class="bi bi-house-heart"></i> Ana Sayfa</a>
+                <i class="bi bi-chevron-right"></i>
+                <a asp-controller="Product" asp-action="Index">Menü</a>
+                <i class="bi bi-chevron-right"></i>
+                <span aria-current="page">@Model.Name</span>
+            </div>
+        </nav>
+        <a asp-controller="Product" asp-action="Index" class="cf-back-link">
+            <span><i class="bi bi-arrow-left"></i></span> Menüye Dön
+        </a>
+    </div>
+</div>
+
+<section class="cf-detail-section">
+    <div class="container">
+        <div class="row g-5">
+
+            <!-- Sol: ürün görseli -->
+            <div class="col-lg-6">
+                <div class="cf-gallery">
+                    <div class="cf-gallery-main">
+                        @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                        {
+                            <img src="@Model.ImageUrl" alt="@Model.Name" />
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sağ: ürün bilgisi -->
+            <div class="col-lg-6">
+                <span class="cf-info-cat"><i class="bi bi-stars"></i> @Model.Category.Name</span>
+                <h1 class="cf-info-title">@Model.Name</h1>
+
+                <p class="cf-info-desc">@Model.Description</p>
+
+                <div class="cf-price-hero">
+                    <small>Fiyat</small>
+                    <strong>@Model.BasePrice.ToString("C2", tr)</strong>
+                </div>
+
+                <form id="customizeForm" method="post"
+                      asp-controller="Cart" asp-action="Add"
+                      data-base-price="@Model.BasePrice.ToString(CultureInfo.InvariantCulture)">
+                    <!-- Hangi ürün olduğu: sunucu fiyatı bu Id'den DB'den kendisi bulur -->
+                    <input type="hidden" name="productId" value="@Model.Id" />
+
+                    @if (sizes.Any())
+                    {
+                        <fieldset class="cf-opt-section">
+                            <legend>Boyut Seç</legend>
+                            <div class="cf-size-grid">
+                                @for (int i = 0; i < sizes.Count; i++)
+                                {
+                                    var o = sizes[i];
+                                    <label class="cf-size">
+                                        <!-- data-price: ileride canlı fiyat hesabında JS bu değeri okuyacak -->
+                                        <input type="radio" name="sizeId" value="@o.Id"
+                                               data-price="@o.ExtraPrice.ToString(CultureInfo.InvariantCulture)"
+                                               @(i == 0 ? "checked" : "") />
+                                        <span class="cf-size-card">
+                                            <span class="cf-cup" aria-hidden="true"><i class="bi bi-cup-straw"></i></span>
+                                            <span class="cf-size-name">@o.Name</span>
+                                            <span class="cf-size-price">
+                                                @(o.ExtraPrice > 0 ? "+" + o.ExtraPrice.ToString("C2", tr) : "Temel fiyat")
+                                            </span>
+                                        </span>
+                                    </label>
+                                }
+                            </div>
+                        </fieldset>
+                    }
+
+                    @if (milks.Any())
+                    {
+                        <fieldset class="cf-opt-section">
+                            <legend>Sütünü Seç</legend>
+                            <div class="cf-milk-row">
+                                @for (int i = 0; i < milks.Count; i++)
+                                {
+                                    var o = milks[i];
+                                    <label class="cf-milk">
+                                        <input type="radio" name="milkId" value="@o.Id"
+                                               data-price="@o.ExtraPrice.ToString(CultureInfo.InvariantCulture)"
+                                               @(i == 0 ? "checked" : "") />
+                                        <span>
+                                            @o.Name
+                                            @if (o.ExtraPrice > 0)
+                                            {
+                                                <small>+@o.ExtraPrice.ToString("C2", tr)</small>
+                                            }
+                                        </span>
+                                    </label>
+                                }
+                            </div>
+                        </fieldset>
+                    }
+
+                    @if (shots.Any() || syrups.Any())
+                    {
+                        <fieldset class="cf-opt-section">
+                            <legend>Küçük Bir Ekstra</legend>
+                            <div class="cf-addon-grid">
+
+                                @* Ekstra shot: işaretlenirse eklenir, işaretlenmezse eklenmez *@
+                                @foreach (var o in shots)
+                                {
+                                    <label class="cf-addon">
+                                        <input type="checkbox" name="shotId" value="@o.Id"
+                                               data-price="@o.ExtraPrice.ToString(CultureInfo.InvariantCulture)" />
+                                        <span class="cf-addon-card">
+                                            <span class="cf-addon-icon"><i class="bi bi-lightning-charge"></i></span>
+                                            <span class="cf-addon-text">
+                                                <strong>@o.Name</strong>
+                                                <small>+@o.ExtraPrice.ToString("C2", tr)</small>
+                                            </span>
+                                            <span class="cf-check"><i class="bi bi-check-lg"></i></span>
+                                        </span>
+                                    </label>
+                                }
+
+                                @* Şurup: tek seçim. "Şurup yok" seçeneği DB'de yok, burada elle ekliyoruz *@
+                                @if (syrups.Any())
+                                {
+                                    <span class="cf-addon-group-label">Şurup ekle <span class="text-lowercase fw-normal">(birini seç)</span></span>
+
+                                    <label class="cf-addon">
+                                        <input type="radio" name="syrupId" value="" data-price="0" checked />
+                                        <span class="cf-addon-card">
+                                            <span class="cf-addon-icon"><i class="bi bi-slash-circle"></i></span>
+                                            <span class="cf-addon-text"><strong>Şurup yok</strong></span>
+                                            <span class="cf-check"><i class="bi bi-check-lg"></i></span>
+                                        </span>
+                                    </label>
+
+                                    @foreach (var o in syrups)
+                                    {
+                                        <label class="cf-addon">
+                                            <input type="radio" name="syrupId" value="@o.Id"
+                                                   data-price="@o.ExtraPrice.ToString(CultureInfo.InvariantCulture)" />
+                                            <span class="cf-addon-card">
+                                                <span class="cf-addon-icon"><i class="bi bi-droplet-half"></i></span>
+                                                <span class="cf-addon-text">
+                                                    <strong>@o.Name</strong>
+                                                    <small>+@o.ExtraPrice.ToString("C2", tr)</small>
+                                                </span>
+                                                <span class="cf-check"><i class="bi bi-check-lg"></i></span>
+                                            </span>
+                                        </label>
+                                    }
+                                }
+
+                            </div>
+                        </fieldset>
+                    }
+
+                    <!-- Canlı toplam: değeri aşağıdaki JS yazar -->
+                    <div class="cf-breakdown" aria-live="polite">
+                        <div class="cf-bd-total">
+
+                            <!-- Adet: butonlar JS ile değişir, değer gizli input'la sunucuya gider -->
+                            <div class="cf-buy-row">
+                                <div class="cf-stepper" role="group" aria-label="Adet">
+                                    <button type="button" id="qtyDec" aria-label="Adedi azalt"><i class="bi bi-dash"></i></button>
+                                    <span id="qtyValue" aria-live="polite">1</span>
+                                    <button type="button" id="qtyInc" aria-label="Adedi arttır"><i class="bi bi-plus"></i></button>
+                                </div>
+
+                                <button type="submit" class="btn cf-btn-primary cf-btn-lg cf-add-main">
+                                    <i class="bi bi-bag-heart"></i> Sepete Ekle
+                                </button>
+                            </div>
+                            <input type="hidden" name="quantity" id="quantityInput" value="1" />
+                            <span>Toplam</span>
+                            <strong id="totalPrice">@Model.BasePrice.ToString("C2", tr)</strong>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<script>
+    // Canlı fiyat: (temel fiyat + seçili ek ücretler) x adet.
+    // NOT: Bu sadece ekranda gösterim içindir; gerçek fiyatı sunucu yeniden hesaplar.
+    (function () {
+        var form = document.getElementById("customizeForm");
+        var totalEl = document.getElementById("totalPrice");
+        var qtyValueEl = document.getElementById("qtyValue");
+        var qtyInput = document.getElementById("quantityInput");
+        var decBtn = document.getElementById("qtyDec");
+        var incBtn = document.getElementById("qtyInc");
+
+        var basePrice = parseFloat(form.dataset.basePrice);
+        var quantity = 1;
+        var MAX_QTY = 20;
+
+        function updateTotal() {
+            var unitPrice = basePrice;
+
+            // Seçili (checked) her input'un data-price değerini birim fiyata ekle
+            form.querySelectorAll("input:checked").forEach(function (input) {
+                unitPrice += parseFloat(input.dataset.price) || 0;
+            });
+
+            var total = unitPrice * quantity;
+
+            totalEl.textContent = total.toLocaleString("tr-TR", {
+                style: "currency",
+                currency: "TRY"
+            });
+
+            // Adet bilgisini ekrana ve gizli input'a yaz
+            qtyValueEl.textContent = quantity;
+            qtyInput.value = quantity;
+
+            // Sınırlarda butonu pasif yap
+            decBtn.disabled = quantity <= 1;
+            incBtn.disabled = quantity >= MAX_QTY;
+        }
+
+        decBtn.addEventListener("click", function () {
+            if (quantity > 1) { quantity--; updateTotal(); }
+        });
+
+        incBtn.addEventListener("click", function () {
+            if (quantity < MAX_QTY) { quantity++; updateTotal(); }
+        });
+
+        // Formda bir seçim değişince toplamı yeniden hesapla
+        form.addEventListener("change", updateTotal);
+        updateTotal(); // sayfa açılışında da bir kez çalıştır
+    })();
+</script>

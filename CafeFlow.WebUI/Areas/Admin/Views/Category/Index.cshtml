@@ -1,0 +1,152 @@
+﻿@* Bu sayfanın alacağı veri: controller'ın gönderdiği kategori listesi *@
+@model List<Category>
+
+@{
+    // Layout'taki başlık ve breadcrumb (sayfa yolu) bu değerden gelir.
+    ViewData["Title"] = "Kategoriler";
+}
+
+<div class="adm-page-head">
+    <div>
+        <h1 class="adm-page-title">Kategori Yönetimi</h1>
+        <p class="adm-page-sub">Kafe menünüzü düzenli kategorilerle organize edin.</p>
+    </div>
+    <a asp-action="Create" class="adm-btn adm-btn-primary">
+        <i class="bi bi-plus-lg"></i> Yeni Kategori Ekle
+    </a>
+</div>
+
+@* TempData["Success"]: controller'ın bıraktığı tek seferlik başarı mesajı.
+   Mesaj varsa yeşil bir uyarı olarak gösterilir, sayfa yenilenince kaybolur. *@
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-check-circle-fill"></i>
+        <span>@successMessage</span>
+    </div>
+}
+
+@* TempData["Error"]: silme gibi bir işlem başarısız olursa kırmızı uyarı gösterilir *@
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>@errorMessage</span>
+    </div>
+}
+
+@* ---------- Özet kutuları: sayıları listeden hesaplıyoruz ---------- *@
+<section class="adm-stats">
+    <div class="adm-stat">
+        <span class="adm-stat-icon adm-tone-rose"><i class="bi bi-tags"></i></span>
+        <div>
+            <div class="adm-stat-value">@Model.Count</div>
+            <div class="adm-stat-label">Toplam Kategori</div>
+        </div>
+    </div>
+    <div class="adm-stat">
+        <span class="adm-stat-icon adm-tone-green"><i class="bi bi-check2-circle"></i></span>
+        <div>
+            @* Count(...) : şartı sağlayan kayıtların sayısı *@
+            <div class="adm-stat-value">@Model.Count(c => c.IsActive)</div>
+            <div class="adm-stat-label">Aktif Kategori</div>
+        </div>
+    </div>
+    <div class="adm-stat">
+        <span class="adm-stat-icon adm-tone-muted"><i class="bi bi-pause-circle"></i></span>
+        <div>
+            <div class="adm-stat-value">@Model.Count(c => !c.IsActive)</div>
+            <div class="adm-stat-label">Pasif Kategori</div>
+        </div>
+    </div>
+    <div class="adm-stat">
+        <span class="adm-stat-icon adm-tone-peach"><i class="bi bi-cup-straw"></i></span>
+        <div>
+            @* Sum(...) : her kategorideki ürün sayılarını toplar *@
+            <div class="adm-stat-value">@Model.Sum(c => c.Products.Count)</div>
+            <div class="adm-stat-label">Toplam Ürün</div>
+        </div>
+    </div>
+</section>
+
+@* ---------- Kategori tablosu ---------- *@
+<section class="adm-card">
+    @if (!Model.Any())
+    {
+        @* Hiç kategori yoksa tablo yerine mesaj gösteririz *@
+        <div class="adm-empty">
+            <h3>Kategori bulunamadı</h3>
+            <p>Başlamak için ilk kategorinizi oluşturun.</p>
+        </div>
+    }
+    else
+    {
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Kategori</th>
+                        <th scope="col" class="num">Ürün</th>
+                        <th scope="col" class="num">Gösterim Sırası</th>
+                        <th scope="col">Durum</th>
+                        <th scope="col">Oluşturulma</th>
+                        <th scope="col" class="end"><span class="visually-hidden">İşlemler</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @* foreach: listedeki her kategori için bir tablo satırı üretir *@
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td class="cell-main" data-label="Kategori">
+                                <div class="adm-entity">
+                                    <div>
+                                        <strong>@c.Name</strong>
+                                        <small>#@c.Id</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="num" data-label="Ürün">
+                                <span class="adm-pill-num">@c.Products.Count</span>
+                            </td>
+                            <td class="num" data-label="Gösterim Sırası">
+                                <span class="adm-order">@c.DisplayOrder</span>
+                            </td>
+                            <td data-label="Durum">
+                                @* Aktifse yeşil, pasifse gri rozet *@
+                                @if (c.IsActive)
+                                {
+                                    <span class="adm-badge adm-badge-success">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="adm-badge adm-badge-inactive">Pasif</span>
+                                }
+                            </td>
+                            <td data-label="Oluşturulma">
+                                <span class="adm-date">@c.CreatedDate.ToString("dd MMM yyyy")</span>
+                            </td>
+                            <td class="end cell-actions" data-label="İşlemler">
+                                @* asp-route-id: adrese kategorinin Id'sini ekler -> /Admin/Category/Edit/3 *@
+                                <div class="d-flex gap-1 justify-content-end">
+                                    <a asp-action="Edit" asp-route-id="@c.Id" class="adm-btn adm-btn-ghost adm-btn-sm">
+                                        <i class="bi bi-pencil"></i> Düzenle
+                                    </a>
+
+                                    @* Silme POST ile yapılır. onsubmit: kullanıcı "Tamam" demezse form gönderilmez.
+                                       Form etiketi anti-forgery jetonunu kendisi ekler. *@
+                                    <form asp-action="Delete" asp-route-id="@c.Id" method="post"
+                                          onsubmit="return confirm('Bu kategoriyi silmek istediğinize emin misiniz?');">
+                                        <button type="submit" class="adm-btn adm-btn-ghost adm-btn-sm text-danger">
+                                            <i class="bi bi-trash"></i> Sil
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

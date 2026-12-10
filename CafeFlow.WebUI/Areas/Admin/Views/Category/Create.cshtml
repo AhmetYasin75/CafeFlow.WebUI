@@ -1,0 +1,53 @@
+﻿@* Bu sayfa, controller'ın gönderdiği CategoryFormViewModel ile çalışır *@
+@model CafeFlow.WebUI.Models.CategoryFormViewModel
+
+@{
+    ViewData["Title"] = "Kategori Ekle";
+}
+
+<div class="adm-page-head">
+    <div>
+        <h1 class="adm-page-title">Yeni Kategori Ekle</h1>
+        <p class="adm-page-sub">Kafe menünüzü düzenlemek için bir kategori oluşturun.</p>
+    </div>
+</div>
+
+<section class="adm-card" style="max-width: 640px; padding: 24px;">
+    @* asp-action="Create": form gönderilince Create (POST) action'ına gider.
+       Form etiketi, güvenlik için gizli bir doğrulama jetonunu (anti-forgery token) kendisi ekler. *@
+    <form asp-action="Create" method="post">
+
+        @* Name alanı *@
+        <div class="mb-3">
+            @* asp-for: alanı ViewModel'deki Name property'sine bağlar.
+               Etiket metni [Display(Name = ...)] değerinden gelir. *@
+            <label asp-for="Name" class="adm-label"></label>
+            <input asp-for="Name" class="adm-input" placeholder="örn. Sıcak Kahveler" autocomplete="off" />
+            @* Hata mesajı (Required, StringLength) burada görünür *@
+            <span asp-validation-for="Name" class="text-danger small"></span>
+        </div>
+
+        @* DisplayOrder alanı *@
+        <div class="mb-3">
+            <label asp-for="DisplayOrder" class="adm-label"></label>
+            <input asp-for="DisplayOrder" type="number" class="adm-input" />
+            <span asp-validation-for="DisplayOrder" class="text-danger small"></span>
+        </div>
+
+        @* IsActive: aç/kapa anahtarı (checkbox) *@
+        <div class="mb-4">
+            <label class="adm-switch lg">
+                <input asp-for="IsActive" type="checkbox" />
+                <span class="adm-switch-track"></span>
+                <span>Aktif (menüde görünür)</span>
+            </label>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="adm-btn adm-btn-primary">
+                <i class="bi bi-check-lg"></i> Kategoriyi Kaydet
+            </button>
+            <a asp-action="Index" class="adm-btn adm-btn-ghost">İptal</a>
+        </div>
+    </form>
+</section>

@@ -1,0 +1,144 @@
+﻿@* Menü (Ürünler) sayfası: controller'ın gönderdiği MenuViewModel ile çalışır *@
+@model CafeFlow.WebUI.Models.MenuViewModel
+
+@{
+    ViewData["Title"] = "Menü";
+    ViewData["NavSolid"] = true;   // Bu sayfada navbar baştan dolu görünür
+
+    // Kategori düğmelerindeki ikonlar (Category'de ikon alanı olmadığı için sıraya göre)
+    var icons = new[] { "bi-cup-hot", "bi-cup-straw", "bi-stars", "bi-cake2", "bi-basket", "bi-egg-fried" };
+
+    // Herhangi bir filtre uygulanmış mı? "Filtreleri temizle" bağlantısı için.
+    bool isFiltered = Model.SelectedCategoryId.HasValue || !string.IsNullOrWhiteSpace(Model.Search);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/menu.css" asp-append-version="true" />
+}
+
+@* ============ SAYFA BAŞLIĞI ============ *@
+<header class="cf-page-header">
+    <div class="cf-blob cf-blob-1"></div>
+    <div class="cf-blob cf-blob-2"></div>
+    <div class="container position-relative">
+        <nav aria-label="Sayfa yolu">
+            <div class="cf-breadcrumb">
+                <a asp-controller="Home" asp-action="Index"><i class="bi bi-house-heart"></i> Ana Sayfa</a>
+                <i class="bi bi-chevron-right"></i>
+                <span aria-current="page">Menümüz</span>
+            </div>
+        </nav>
+        <h1 class="cf-page-title">Biraz <em>Lezzetli</em> Bir Şeyler</h1>
+        <p class="cf-page-sub">El yapımı kahvelerimizi, tatlılarımızı, serinleticilerimizi ve taze hazırlanan lezzetlerimizi keşfedin.</p>
+    </div>
+</header>
+
+<main class="cf-menu-section">
+    <div class="container">
+
+        @* ============ KATEGORİ DÜĞMELERİ ============
+           Her düğme bir bağlantıdır: tıklayınca sayfa ?categoryId=X ile yeniden yüklenir.
+           Filtreleme sunucuda (veritabanı sorgusunda) yapılır. *@
+        <div class="cf-cat-scroll" role="tablist" aria-label="Ürün kategorileri">
+            <a asp-action="Index" asp-route-search="@Model.Search"
+               class="cf-pill @(Model.SelectedCategoryId == null ? "active" : "")">
+                <i class="bi bi-grid"></i>Tümü
+                <span class="cf-pill-count">@Model.Categories.Sum(c => c.Products.Count)</span>
+            </a>
+
+            @for (int i = 0; i < Model.Categories.Count; i++)
+            {
+                var c = Model.Categories[i];
+                <a asp-action="Index" asp-route-categoryId="@c.Id" asp-route-search="@Model.Search"
+                   class="cf-pill @(Model.SelectedCategoryId == c.Id ? "active" : "")">
+                    <i class="bi @icons[i % icons.Length]"></i>@c.Name
+                    <span class="cf-pill-count">@c.Products.Count</span>
+                </a>
+            }
+        </div>
+
+        @* ============ ARAMA ============
+           method="get": arama kelimesi adrese eklenir (?search=latte).
+           Seçili kategori kaybolmasın diye gizli alanla taşınır. *@
+        <form asp-action="Index" method="get" class="cf-toolbar">
+            <div class="cf-search">
+                <i class="bi bi-search"></i>
+                <input type="search" name="search" value="@Model.Search"
+                       placeholder="Favori lezzetinizi arayın..." aria-label="Ürün ara" autocomplete="off" />
+            </div>
+            @if (Model.SelectedCategoryId.HasValue)
+            {
+                <input type="hidden" name="categoryId" value="@Model.SelectedCategoryId" />
+            }
+            <button type="submit" class="btn cf-btn-primary">Ara</button>
+        </form>
+
+        <div class="cf-results-bar">
+            <span><strong>@Model.Products.Count</strong> lezzet gösteriliyor</span>
+            @if (isFiltered)
+            {
+                <a asp-action="Index" class="cf-reset-link show"><i class="bi bi-arrow-counterclockwise"></i> Filtreleri temizle</a>
+            }
+        </div>
+
+        @* ============ ÜRÜN KARTLARI (veritabanından) ============ *@
+        <div class="row g-4">
+            @foreach (var p in Model.Products)
+            {
+                // Seçeneği olan ürün "özelleştirilebilir" demektir (boyut, süt, shot...)
+                bool customizable = p.Options.Any();
+
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-3 cf-grid-item">
+                    <article class="cf-product-card">
+                        <div class="cf-product-img">
+                            <a asp-action="Detail" asp-route-id="@p.Id" class="cf-product-img-link" aria-label="@p.Name detayını gör">
+                                <img src="@p.ImageUrl" alt="@p.Name" loading="lazy" />
+                            </a>
+                            @if (p.IsFeatured)
+                            {
+                                <span class="cf-tag">Çok Satan</span>
+                            }
+                        </div>
+                        <div class="cf-product-body">
+                            <div class="cf-product-meta">
+                                <span class="cf-cat-label">@p.Category.Name</span>
+                            </div>
+                            <h3><a asp-action="Detail" asp-route-id="@p.Id">@p.Name</a></h3>
+                            <p>@p.Description</p>
+                            <div class="cf-product-foot">
+                                <span class="cf-price">
+                                    @if (customizable)
+                                    {
+                                        <small>başlangıç</small>
+                                    }
+                                    ₺@p.BasePrice.ToString("N0")
+                                </span>
+                                <a asp-action="Detail" asp-route-id="@p.Id" class="btn cf-add-btn">
+                                    @if (customizable)
+                                    {
+                                        <i class="bi bi-sliders"></i> <text>Özelleştir</text>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-eye"></i> <text>İncele</text>
+                                    }
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+
+        @* Hiç ürün bulunamadıysa mesaj göster *@
+        @if (!Model.Products.Any())
+        {
+            <div class="cf-empty-state">
+                <span class="cf-cat-icon"><i class="bi bi-search-heart"></i></span>
+                <h3>Lezzet bulunamadı</h3>
+                <p>Başka bir arama deneyin ya da filtreleri temizleyip tüm menüyü görün.</p>
+                <a asp-action="Index" class="btn cf-btn-outline">Tüm ürünleri göster</a>
+            </div>
+        }
+    </div>
+</main>

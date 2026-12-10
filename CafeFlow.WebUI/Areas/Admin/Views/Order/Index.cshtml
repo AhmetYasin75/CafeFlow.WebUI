@@ -1,0 +1,145 @@
+﻿@* Bu sayfanın alacağı veri: controller'ın gönderdiği sipariş listesi *@
+@model List<Order>
+@using System.Globalization
+@using CafeFlow.Entity.Enums
+@using CafeFlow.Business.Patterns.State
+
+@{
+    ViewData["Title"] = "Siparişler";
+
+    var tr = new CultureInfo("tr-TR");
+
+    // Controller'ın bıraktığı seçili süzgeç (null = Tümü)
+    var selected = ViewData["SelectedStatus"] as OrderStatus?;
+
+    // Durum rozetinin rengi (admin.css'teki hazır sınıflar)
+    string BadgeClass(OrderStatus s) => s switch
+    {
+        OrderStatus.Received => "adm-badge-info",
+        OrderStatus.Preparing => "adm-badge-warning",
+        OrderStatus.Ready => "adm-badge-success",
+        OrderStatus.Delivered => "adm-badge-neutral",
+        _ => "adm-badge-inactive"
+    };
+
+    // Sipariş kanalının Türkçe yazısı
+    string ChannelText(Order o) => o.OrderType switch
+    {
+        OrderType.Delivery => "Teslimat",
+        OrderType.Pickup => "Gel-Al",
+        _ => $"Masa {o.CafeTable?.TableNumber}"
+    };
+
+    // Süzgeç düğmeleri: (yazı, değer)
+    var filters = new List<(string Text, OrderStatus? Value)>
+    {
+        ("Tümü", null),
+        ("Alındı", OrderStatus.Received),
+        ("Hazırlanıyor", OrderStatus.Preparing),
+        ("Hazır", OrderStatus.Ready),
+        ("Teslim Edildi", OrderStatus.Delivered),
+        ("İptal", OrderStatus.Cancelled)
+    };
+}
+
+<div class="adm-page-head">
+    <div>
+        <h1 class="adm-page-title">Sipariş Yönetimi</h1>
+        <p class="adm-page-sub">Gelen siparişleri görüntüleyin ve durumlarını güncelleyin.</p>
+    </div>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-check-circle-fill"></i>
+        <span>@successMessage</span>
+    </div>
+}
+
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>@errorMessage</span>
+    </div>
+}
+
+<section class="adm-card">
+
+    <!-- Durum süzgeci: GET ile gönderilir, adres /Admin/Order?status=Preparing olur -->
+    <div class="adm-toolbar">
+        <form method="get" asp-action="Index" class="adm-segment" role="group" aria-label="Duruma göre süz">
+            @foreach (var f in filters)
+            {
+                <button type="submit" name="status" value="@f.Value"
+                        class="@(selected == f.Value ? "active" : "")">
+                    @f.Text
+                </button>
+            }
+        </form>
+        <span class="adm-counter">Gösterilen: <strong>@Model.Count</strong> sipariş</span>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="adm-empty">
+            <h3>Sipariş bulunamadı</h3>
+            <p>Bu süzgece uyan bir sipariş yok.</p>
+        </div>
+    }
+    else
+    {
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Sipariş</th>
+                        <th scope="col">Müşteri</th>
+                        <th scope="col">Kanal</th>
+                        <th scope="col" class="num">Tutar</th>
+                        <th scope="col">Durum</th>
+                        <th scope="col">Tarih</th>
+                        <th scope="col" class="end"><span class="visually-hidden">İşlemler</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model)
+                    {
+                        <tr>
+                            <td class="cell-main" data-label="Sipariş">
+                                <div class="adm-entity">
+                                    <div>
+                                        <strong>@o.OrderNumber</strong>
+                                        <small>#@o.Id</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td data-label="Müşteri">
+                                @o.Customer.FullName
+                                <br /><small class="text-muted">@o.Customer.Phone</small>
+                            </td>
+                            <td data-label="Kanal">@ChannelText(o)</td>
+                            <td class="num" data-label="Tutar">@o.TotalAmount.ToString("C2", tr)</td>
+                            <td data-label="Durum">
+                                <span class="adm-badge @BadgeClass(o.Status)">
+                                    @OrderStateResolver.Resolve(o.Status).DisplayName
+                                </span>
+                            </td>
+                            <td data-label="Tarih">
+                                <span class="adm-date">@o.CreatedDate.ToString("dd MMM yyyy HH:mm", tr)</span>
+                            </td>
+                            <td class="end cell-actions" data-label="İşlemler">
+                                <div class="d-flex gap-1 justify-content-end">
+                                    <a asp-action="Details" asp-route-id="@o.Id" class="adm-btn adm-btn-ghost adm-btn-sm">
+                                        <i class="bi bi-eye"></i> Detay
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,196 @@
+﻿@* Ana sayfa: controller'ın hazırladığı HomeViewModel ile çalışır *@
+@model CafeFlow.WebUI.Models.HomeViewModel
+
+@{
+    ViewData["Title"] = "Ana Sayfa";
+
+    // Kategori ikonları: Category'de ikon alanı olmadığı için sıraya göre dönüşümlü seçiyoruz.
+    var icons = new[] { "bi-cup-hot", "bi-cup-straw", "bi-stars", "bi-cake2", "bi-basket", "bi-egg-fried" };
+    var tones = new[] { "", "cf-icon-peach", "cf-icon-cream", "cf-icon-rose" };
+}
+
+@* Bu sayfaya özel stil dosyası, layout'taki "Styles" yuvasına yerleşir *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+}
+
+@* ============ HERO ============ *@
+<header id="home" class="cf-hero">
+    <div class="cf-blob cf-blob-1"></div>
+    <div class="cf-blob cf-blob-2"></div>
+    <div class="container position-relative">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6 reveal">
+                <span class="cf-eyebrow"><i class="bi bi-stars"></i> Her sabah taptaze</span>
+                <h1 class="cf-hero-title">
+                    Küçük anlar,<br />
+                    <em>güzelce</em> demlenmiş.
+                </h1>
+                <p class="cf-hero-text">
+                    El yapımı kahveler, pembe tatlılar ve tereyağlı hamur işleri;
+                    köşedeki sıcak kafemizde sevgiyle hazırlanıyor. Online sipariş verin,
+                    masanızdan QR okutun ya da yolda alın.
+                </p>
+                <div class="d-flex flex-wrap gap-3 mb-5">
+                    <a asp-controller="Product" asp-action="Index" class="btn cf-btn-primary cf-btn-lg">
+                        Sipariş Ver <i class="bi bi-arrow-right"></i>
+                    </a>
+                    <a href="#menu" class="btn cf-btn-outline cf-btn-lg">
+                        <i class="bi bi-book"></i> Menüyü Gör
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-6 reveal">
+                <div class="cf-hero-visual">
+                    <div class="cf-hero-arch">
+                        <img src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80"
+                             alt="Latte sanatlı bir latte" />
+                    </div>
+                    <div class="cf-float-card cf-float-2">
+                        <span class="cf-float-icon cf-icon-peach"><i class="bi bi-qr-code"></i></span>
+                        <div>
+                            <small>Masada mısınız?</small>
+                            <strong>Okutun &amp; sipariş verin</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+@* ============ KATEGORİLER (veritabanından) ============ *@
+<section id="menu" class="cf-section">
+    <div class="container">
+        <div class="cf-section-head reveal">
+            <span class="cf-eyebrow">Menüyü keşfedin</span>
+            <h2 class="cf-section-title">Her ruh haline bir tatlı lezzet</h2>
+            <p class="cf-section-sub">İlk espressonuzdan öğleden sonra atıştırmalığınıza, kafe favorilerimize göz atın.</p>
+        </div>
+
+        <div class="row g-4">
+            @* for: sayaçlı döngü. i ile hem kategoriye hem ikon sırasına ulaşıyoruz *@
+            @for (int i = 0; i < Model.Categories.Count; i++)
+            {
+                var c = Model.Categories[i];
+                <div class="col-6 col-lg-3 reveal">
+                    @* asp-route-categoryId: menü sayfasını bu kategoriye göre filtreler *@
+                    <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@c.Id" class="cf-category-card">
+                        <span class="cf-cat-icon @tones[i % tones.Length]"><i class="bi @icons[i % icons.Length]"></i></span>
+                        <h3>@c.Name</h3>
+                        <span class="cf-cat-link">@c.Products.Count ürün <i class="bi bi-arrow-up-right"></i></span>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@* ============ ÖNE ÇIKANLAR (veritabanından) ============ *@
+<section id="products" class="cf-section cf-section-tint">
+    <div class="container">
+        <div class="cf-section-head reveal">
+            <span class="cf-eyebrow">En sevilenler</span>
+            <h2 class="cf-section-title">Bu haftanın favorileri</h2>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var p in Model.FeaturedProducts)
+            {
+                <div class="col-sm-6 col-lg-4 reveal">
+                    <article class="cf-product-card">
+                        <div class="cf-product-img">
+                            <img src="@p.ImageUrl" alt="@p.Name" loading="lazy" />
+                            <span class="cf-tag">Çok Satan</span>
+                        </div>
+                        <div class="cf-product-body">
+                            <h3>@p.Name</h3>
+                            <p>@p.Description</p>
+                            <div class="cf-product-foot">
+                                @* N0: kuruşsuz tam sayı biçimi (145 gibi) *@
+                                <span class="cf-price">₺@p.BasePrice.ToString("N0")</span>
+                                <a asp-controller="Product" asp-action="Detail" asp-route-id="@p.Id" class="btn cf-add-btn">
+                                    <i class="bi bi-eye"></i> İncele
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@* ============ HAKKIMIZDA (sabit içerik) ============ *@
+<section id="about" class="cf-section cf-section-cream">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6 reveal">
+                <div class="cf-collage">
+                    <div class="cf-collage-main">
+                        <img src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=800&q=80"
+                             alt="Yumuşak ışıklı sıcak bir kafe iç mekanı" loading="lazy" />
+                    </div>
+                    <div class="cf-collage-side">
+                        <img src="https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=600&q=80"
+                             alt="Bardakta böğürtlenli tatlı" loading="lazy" />
+                    </div>
+                    <div class="cf-collage-note">
+                        <i class="bi bi-flower1"></i>
+                        <span>Sevgiyle pişirilir, gülümsemeyle servis edilir.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6 reveal">
+                <span class="cf-eyebrow">Hikayemiz</span>
+                <h2 class="cf-section-title text-start">Yavaş sabahlar için küçük bir pembe köşe</h2>
+                <p class="cf-body-lg">
+                    CafeFlow, tek bir espresso makinesi ve güzel tatlılara duyulan büyük bir sevgiyle
+                    küçük bir tezgahta başladı. Bugün arkadaşların, ilk buluşmaların, sessiz okuma
+                    saatlerinin ve her türlü kutlamanın buluşma noktası.
+                </p>
+                <div class="row g-3 mt-2">
+                    <div class="col-sm-6">
+                        <div class="cf-feature">
+                            <span class="cf-feature-icon"><i class="bi bi-house-heart"></i></span>
+                            <div><h4>Sıcak atmosfer</h4><p>Yumuşak ışık, rahat koltuklar, güzel müzik.</p></div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="cf-feature">
+                            <span class="cf-feature-icon"><i class="bi bi-flower2"></i></span>
+                            <div><h4>Taze malzeme</h4><p>Yerel süt, mevsim meyvesi, gerçek tereyağı.</p></div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="cf-feature">
+                            <span class="cf-feature-icon"><i class="bi bi-cup-hot"></i></span>
+                            <div><h4>El yapımı içecekler</h4><p>Özel çekirdekler, küçük partilerde kavrulur.</p></div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="cf-feature">
+                            <span class="cf-feature-icon"><i class="bi bi-cake"></i></span>
+                            <div><h4>Günlük tatlılar</h4><p>Her sabah kendi mutfağımızda pişirilir.</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // "reveal" sınıflı bölümler ekrana girince yumuşakça görünür hale gelir.
+        // CSS'te .reveal başta görünmezdir; bu kod olmadan sayfa boş kalır.
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach((e) => {
+                if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); }
+            });
+        }, { threshold: 0.12 });
+        document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+    </script>
+}
