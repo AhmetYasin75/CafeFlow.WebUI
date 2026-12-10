@@ -1,80 +1,77 @@
 # CafeFlow
 
 Design Patterns tabanlı kafe sipariş ve yönetim sistemi.
-M\&Y Yazılım Eğitim Akademi — 08. Proje Case'i.
+M&Y Yazılım Eğitim Akademi — 08. Proje Case'i.
 
 Müşteri menüyü inceler, ürünü kişiselleştirir (boyut, süt, ekstra shot, şurup), sepete ekler ve siparişini **online teslimat**, **gel-al** ya da **QR ile masadan** verir. Yönetici kategorileri düzenler, siparişleri izler ve durumlarını günceller.
 
 ## Teknolojiler
 
-* ASP.NET Core MVC (.NET 8)
-* Entity Framework Core + SQL Server (Express)
-* Bootstrap 5, Bootstrap Icons, JavaScript
-* Katmanlı mimari + Dependency Injection
+- ASP.NET Core MVC (.NET 8)
+- Entity Framework Core + SQL Server (Express)
+- Bootstrap 5, Bootstrap Icons, JavaScript
+- Katmanlı mimari + Dependency Injection
 
 ## Mimari
 
 Çözüm adı `CafeFlow.WebUI`, dört proje içerir. Bağımlılık yönü: **WebUI → Business → DataAccess → Entity**.
 
-|Proje|Görev|
-|-|-|
-|`CafeFlow.Entity`|Tablolara karşılık gelen sınıflar (`Entities/`) ve enum'lar (`Enums/`)|
-|`CafeFlow.DataAccess`|`CafeFlowContext` (Fluent API), `DbSeeder` (örnek veri), `Migrations/`|
-|`CafeFlow.Business`|Servisler (`Services/`) ve tasarım desenleri (`Patterns/`), iş kuralları|
-|`CafeFlow.WebUI`|Controller'lar, Admin area'sı, View'lar, ViewModel'ler|
+| Proje | Görev |
+|---|---|
+| `CafeFlow.Entity` | Tablolara karşılık gelen sınıflar (`Entities/`) ve enum'lar (`Enums/`) |
+| `CafeFlow.DataAccess` | `CafeFlowContext` (Fluent API), `DbSeeder` (örnek veri), `Migrations/` |
+| `CafeFlow.Business` | Servisler (`Services/`) ve tasarım desenleri (`Patterns/`), iş kuralları |
+| `CafeFlow.WebUI` | Controller'lar, Admin area'sı, View'lar, ViewModel'ler |
 
 ## Kurulum
 
 ### Gereksinimler
 
-* Visual Studio 2022 (ASP.NET workload) ve .NET 8 SDK
-* SQL Server Express (`.\\\\SQLEXPRESS` örneği)
+- Visual Studio 2022 (ASP.NET workload) ve .NET 8 SDK
+- SQL Server Express (`.\SQLEXPRESS` örneği)
 
 ### Adımlar
 
 1. Depoyu klonlayın ve `CafeFlow.WebUI.sln` dosyasını Visual Studio'da açın.
 2. Bağlantı ayarını kontrol edin: `CafeFlow.WebUI/appsettings.json` içinde
 
-```json
+   ```json
    "ConnectionStrings": {
-     "DefaultConnection": "Server=.\\\\\\\\SQLEXPRESS;Database=CafeFlowDb;Trusted\\\_Connection=True;TrustServerCertificate=True"
+     "DefaultConnection": "Server=.\\SQLEXPRESS;Database=CafeFlowDb;Trusted_Connection=True;TrustServerCertificate=True"
    }
    ```
 
-Farklı bir SQL Server kullanıyorsanız `Server=` kısmını değiştirin.
-
+   Farklı bir SQL Server kullanıyorsanız `Server=` kısmını değiştirin.
 3. Veritabanını oluşturun. **Tools → NuGet Package Manager → Package Manager Console** açın:
+   - *Default project:* `CafeFlow.DataAccess`
+   - *Startup project:* `CafeFlow.WebUI`
 
-   * *Default project:* `CafeFlow.DataAccess`
-   * *Startup project:* `CafeFlow.WebUI`
-
-```
+   ```
    Update-Database
    ```
 
-Bu komut `Migrations/` klasöründeki migration'ı uygulayıp `CafeFlowDb` veritabanını ve tabloları oluşturur.
-
+   Bu komut `Migrations/` klasöründeki migration'ı uygulayıp `CafeFlowDb` veritabanını ve tabloları oluşturur.
 4. `CafeFlow.WebUI` projesini başlangıç projesi yapıp çalıştırın (F5).
-Uygulama `https://localhost:7281` adresinde açılır.
+   Uygulama `https://localhost:7281` adresinde açılır.
 
 ### Örnek veri
 
 Örnek veri **uygulama ilk açıldığında otomatik** eklenir (`DbSeeder`, yalnızca tablo boşsa çalışır). Elle SQL çalıştırmanız gerekmez.
 
-* 6 kategori, 20 ürün (4'ü ana sayfada "öne çıkanlar")
-* 7 özelleştirilebilir içecek, her biri için boyut / süt / ekstra shot / şurup seçenekleri
-* 10 masa; QR kodları `CF-T01-ROSE` … `CF-T10-ROSE`
+- 6 kategori, 20 ürün (4'ü ana sayfada "öne çıkanlar")
+- 7 özelleştirilebilir içecek, her biri için boyut / süt / ekstra shot / şurup seçenekleri
+- 10 masa; QR kodları `CF-T01-ROSE` … `CF-T10-ROSE`
 
 ## Adresler
 
-|Adres|Açıklama|
-|-|-|
-|`/`|Ana Sayfa|
-|`/Product`|Menü (arama ve kategori filtresi)|
-|`/Cart`|Sepet|
-|`/qr/CF-T01-ROSE`|Masa 1'in QR bağlantısı|
-|`/Admin/Category`|Kategori yönetimi|
-|`/Admin/Order`|Sipariş yönetimi|
+| Adres | Açıklama |
+|---|---|
+| `/` | Ana Sayfa |
+| `/Product` | Menü (arama ve kategori filtresi) |
+| `/Cart` | Sepet |
+| `/qr/CF-T01-ROSE` | Masa 1'in QR bağlantısı |
+| `/Admin/Category` | Kategori yönetimi |
+| `/Admin/Order` | Sipariş yönetimi |
 
 > Admin paneli için giriş (login) sistemi yoktur; case üyelik/yetkilendirme istemediği için kapsam dışı bırakılmıştır.
 
@@ -91,129 +88,78 @@ Uygulama `https://localhost:7281` adresinde açılır.
 
 Case gereği aşağıdakiler **gerçek değil, simülasyondur**:
 
-* **Ödeme:** Gerçek ödeme altyapısı yoktur; sipariş tutarı hesaplanır ve kaydedilir, tahsilat yapılmaz.
-* **Kurye:** Kurye entegrasyonu yoktur; teslimat siparişi yalnızca adres bilgisiyle kaydedilir.
-* **SMS / e-posta / mutfak ve kasa bildirimleri:** Gerçek gönderim yapılmaz. Bildirimler `Notifications` tablosuna kayıt olarak yazılır.
+- **Ödeme:** Gerçek ödeme altyapısı yoktur; sipariş tutarı hesaplanır ve kaydedilir, tahsilat yapılmaz.
+- **Kurye:** Kurye entegrasyonu yoktur; teslimat siparişi yalnızca adres bilgisiyle kaydedilir.
+- **SMS / e-posta / mutfak ve kasa bildirimleri:** Gerçek gönderim yapılmaz. Bildirimler `Notifications` tablosuna kayıt olarak yazılır.
 
 ## Uygulanan tasarım desenleri
 
-Altı desen gerçek iş akışına bağlıdır (sınıf adı taşımakla kalmaz, çalışır). Ayrıntılar için: [docs/DESIGN\_PATTERNS.md](docs/DESIGN_PATTERNS.md)
+Altı desen gerçek iş akışına bağlıdır (sınıf adı taşımakla kalmaz, çalışır). Ayrıntılar için: [docs/DESIGN_PATTERNS.md](docs/DESIGN_PATTERNS.md)
 
-|Desen|İş senaryosu|Klasör|
-|-|-|-|
-|Decorator|Ürün fiyatı = temel fiyat + boyut + süt + shot + şurup|`Business/Patterns/Decorator`|
-|Strategy|Teslimat / gel-al / masa için farklı ücret kuralı|`Business/Patterns/Strategy`|
-|Chain of Responsibility|Sipariş doğrulama zinciri|`Business/Patterns/ChainOfResponsibility`|
-|Factory Method|Sipariş türüne göre sipariş nesnesi üretimi|`Business/Patterns/FactoryMethod`|
-|Observer|Mutfak, kasa ve müşteri bildirimleri|`Business/Patterns/Observer`|
-|State|Sipariş durumları arasında izinli geçişler|`Business/Patterns/State`|
+| Desen | İş senaryosu | Klasör |
+|---|---|---|
+| Decorator | Ürün fiyatı = temel fiyat + boyut + süt + shot + şurup | `Business/Patterns/Decorator` |
+| Strategy | Teslimat / gel-al / masa için farklı ücret kuralı | `Business/Patterns/Strategy` |
+| Chain of Responsibility | Sipariş doğrulama zinciri | `Business/Patterns/ChainOfResponsibility` |
+| Factory Method | Sipariş türüne göre sipariş nesnesi üretimi | `Business/Patterns/FactoryMethod` |
+| Observer | Mutfak, kasa ve müşteri bildirimleri | `Business/Patterns/Observer` |
+| State | Sipariş durumları arasında izinli geçişler | `Business/Patterns/State` |
 
 ## Tasarım kararları
 
-* **Fiyat hep sunucuda hesaplanır.** Sepet oturumda (Session) yalnızca ürün ve seçenek Id'lerini tutar; fiyatı istemciden almaz.
-* **QR masa kaydıyla doğrulanır:** `CafeTable.QrToken` benzersizdir; sipariş sırasında da yeniden kontrol edilir.
-* **Sipariş kaydı transaction içindedir:** sipariş, müşteri, satırlar, durum günlüğü ve bildirimler birlikte kaydedilir; biri hata verirse hiçbiri kaydedilmez.
-* **Sipariş satırı snapshot tutar:** ürün adı, birim fiyat ve seçenek özeti sipariş anında kopyalanır; menü sonradan değişse geçmiş sipariş bozulmaz.
-* **Repository katmanı yoktur:** servisler `DbContext`'i doğrudan kullanır; case'in odağı desenlerdir.
-* **İlişki bütünlüğü:** silme davranışı `Restrict`; ürünü olan kategori silinemez.
+- **Fiyat hep sunucuda hesaplanır.** Sepet oturumda (Session) yalnızca ürün ve seçenek Id'lerini tutar; fiyatı istemciden almaz.
+- **QR masa kaydıyla doğrulanır:** `CafeTable.QrToken` benzersizdir; sipariş sırasında da yeniden kontrol edilir.
+- **Sipariş kaydı transaction içindedir:** sipariş, müşteri, satırlar, durum günlüğü ve bildirimler birlikte kaydedilir; biri hata verirse hiçbiri kaydedilmez.
+- **Sipariş satırı snapshot tutar:** ürün adı, birim fiyat ve seçenek özeti sipariş anında kopyalanır; menü sonradan değişse geçmiş sipariş bozulmaz.
+- **Repository katmanı yoktur:** servisler `DbContext`'i doğrudan kullanır; case'in odağı desenlerdir.
+- **İlişki bütünlüğü:** silme davranışı `Restrict`; ürünü olan kategori silinemez.
 
-## 
+## Ekran görüntüleri
 
-\## Ekran görüntüleri
+### Müşteri arayüzü
 
+**Ana Sayfa**
 
+![Ana Sayfa](docs/screenshots/01-ana-sayfa.png)
+![Ana Sayfa 2](docs/screenshots/01-ana-sayfa-2.png)
+![Ana Sayfa 3](docs/screenshots/01-ana-sayfa-3.png)
 
-\### Müşteri arayüzü
+**Menü**
 
+![Menü](docs/screenshots/02-menu.png)
+![Menü 2](docs/screenshots/02-menu-2.png)
 
+**Ürün Detay**
 
-\*\*Ana Sayfa\*\*
+![Ürün Detay](docs/screenshots/03-urun-detay.png)
+![Ürün Detay 2](docs/screenshots/03-urun-detay-2.png)
 
+**Sepet**
 
+![Sepet](docs/screenshots/04-sepet.png)
 
-!\[Ana Sayfa](docs/screenshots/01-ana-sayfa.png)
+**Sipariş Formu**
 
-!\[Ana Sayfa 2](docs/screenshots/01-ana-sayfa-2.png)
+![Sipariş Formu](docs/screenshots/05-siparis-formu.png)
 
-!\[Ana Sayfa 3](docs/screenshots/01-ana-sayfa-3.png)
+**Sipariş Alındı**
 
+![Sipariş Alındı](docs/screenshots/06-siparis-alindi.png)
 
+### Admin paneli
 
-\*\*Menü\*\*
+**Kategori Listesi**
 
+![Kategori Listesi](docs/screenshots/07-admin-kategori-listesi.png)
 
+**Kategori Formu**
 
-!\[Menü](docs/screenshots/02-menu.png)
+![Kategori Formu](docs/screenshots/08-admin-kategori-formu.png)
 
-!\[Menü 2](docs/screenshots/02-menu-2.png)
+**Sipariş Listesi**
 
+![Sipariş Listesi](docs/screenshots/09-admin-siparis-listesi.png)
 
+**Sipariş Detay**
 
-\*\*Ürün Detay\*\*
-
-
-
-!\[Ürün Detay](docs/screenshots/03-urun-detay.png)
-
-!\[Ürün Detay 2](docs/screenshots/03-urun-detay-2.png)
-
-
-
-\*\*Sepet\*\*
-
-
-
-!\[Sepet](docs/screenshots/04-sepet.png)
-
-
-
-\*\*Sipariş Formu\*\*
-
-
-
-!\[Sipariş Formu](docs/screenshots/05-siparis-formu.png)
-
-
-
-\*\*Sipariş Alındı\*\*
-
-
-
-!\[Sipariş Alındı](docs/screenshots/06-siparis-alindi.png)
-
-
-
-\### Admin paneli
-
-
-
-\*\*Kategori Listesi\*\*
-
-
-
-!\[Kategori Listesi](docs/screenshots/07-admin-kategori-listesi.png)
-
-
-
-\*\*Kategori Formu\*\*
-
-
-
-!\[Kategori Formu](docs/screenshots/08-admin-kategori-formu.png)
-
-
-
-\*\*Sipariş Listesi\*\*
-
-
-
-!\[Sipariş Listesi](docs/screenshots/09-admin-siparis-listesi.png)
-
-
-
-\*\*Sipariş Detay\*\*
-
-
-
-!\[Sipariş Detay](docs/screenshots/10-admin-siparis-detay.png)
-
+![Sipariş Detay](docs/screenshots/10-admin-siparis-detay.png)
